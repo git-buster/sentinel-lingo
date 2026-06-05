@@ -1,0 +1,27 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SentinelLingo Settings</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main class="page">
+      <section class="intro">
+        <h1 data-i18n="title">SentinelLingo</h1>
+        <p data-i18n="intro">The extension only injects into the current tab after you click the extension icon, and only sends text you actively select.</p>
+      </section>
+
+      <form class="settings"></form>
+
+      <section class="notes">
+        <h2 data-i18n="securityTitle">Security Notes</h2>
+        <p data-i18n="securityOne">No remote scripts, no eval, no browsing-history collection, and no translation history. API keys are stored locally with chrome.storage.local.</p>
+        <p data-i18n="securityTwo">No-API sources use public/web endpoints and may change. API sources are more stable but require your own keys.</p>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>
+
