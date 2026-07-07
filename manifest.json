@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SentinelLingo",
   "description": "A privacy-minded floating selection translator for the current tab.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "permissions": [
     "activeTab",
     "scripting",

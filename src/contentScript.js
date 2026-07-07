@@ -365,7 +365,7 @@
     const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
     if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const rect = getSelectionPlacementRect(range);
+    const rect = range?.getBoundingClientRect();
     if (!rect) return;
 
     const t = getText();
@@ -417,36 +417,6 @@
     ) || positions[0];
     bubble.style.left = `${clamp(chosen.left, margin, window.innerWidth - bubbleWidth - margin)}px`;
     bubble.style.top = `${clamp(chosen.top, margin, window.innerHeight - bubbleHeight - margin)}px`;
-  }
-
-  function getSelectionPlacementRect(range) {
-    if (!range) return null;
-    const rects = Array.from(range.getClientRects()).filter(isUsableRect);
-    if (rects.length) {
-      const first = rects[0];
-      const last = rects[rects.length - 1];
-      return mergeRects(first, last);
-    }
-    const rect = range.getBoundingClientRect();
-    return isUsableRect(rect) ? rect : null;
-  }
-
-  function mergeRects(first, last) {
-    const left = Math.min(first.left, last.left);
-    const top = Math.min(first.top, last.top);
-    const right = Math.max(first.right, last.right);
-    const bottom = Math.max(first.bottom, last.bottom);
-    return { left, top, right, bottom, width: right - left, height: bottom - top };
-  }
-
-  function isUsableRect(rect) {
-    return Boolean(rect)
-      && rect.width > 0
-      && rect.height > 0
-      && rect.bottom >= 0
-      && rect.right >= 0
-      && rect.top <= window.innerHeight
-      && rect.left <= window.innerWidth;
   }
 
   function renderProviderOptions() {
