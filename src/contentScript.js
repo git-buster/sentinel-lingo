@@ -1,4 +1,4 @@
-﻿(function initSentinelLingo() {
+(function initSentinelLingo() {
   if (window.__sentinelLingo?.showPanel) {
     window.__sentinelLingo.showPanel();
     return;
@@ -10,6 +10,9 @@
     targetLanguage: "en",
     interfaceLanguage: "en",
     lastText: "",
+    lastSelectionKey: "",
+    lastSelectionAt: 0,
+    lastAnchor: null,
     requestId: 0
   };
 
@@ -51,81 +54,81 @@
     },
     "zh-CN": {
       title: "SentinelLingo",
-      toggleOn: "已开启",
-      toggleOff: "开启",
-      hide: "隐藏",
-      options: "设置",
-      sourceTitle: "翻译来源",
-      targetTitle: "目标语言",
-      hint: "只会把你主动选中的文字发送到当前来源。",
-      translating: "正在翻译...",
-      failed: "翻译失败",
-      copy: "复制译文",
-      close: "关闭",
-      translation: "翻译"
+      toggleOn: "\u5DF2\u5F00\u542F",
+      toggleOff: "\u5F00\u542F",
+      hide: "\u9690\u85CF",
+      options: "\u8BBE\u7F6E",
+      sourceTitle: "\u7FFB\u8BD1\u6765\u6E90",
+      targetTitle: "\u76EE\u6807\u8BED\u8A00",
+      hint: "\u53EA\u4F1A\u628A\u4F60\u4E3B\u52A8\u9009\u4E2D\u7684\u6587\u5B57\u53D1\u9001\u5230\u5F53\u524D\u6765\u6E90\u3002",
+      translating: "\u6B63\u5728\u7FFB\u8BD1...",
+      failed: "\u7FFB\u8BD1\u5931\u8D25",
+      copy: "\u590D\u5236\u8BD1\u6587",
+      close: "\u5173\u95ED",
+      translation: "\u7FFB\u8BD1"
     },
     ja: {
       title: "SentinelLingo",
-      toggleOn: "有効",
-      toggleOff: "有効化",
-      hide: "隠す",
-      options: "設定",
-      sourceTitle: "翻訳元サービス",
-      targetTitle: "翻訳先言語",
-      hint: "選択したテキストだけを現在のサービスへ送信します。",
-      translating: "翻訳中...",
-      failed: "翻訳に失敗しました",
-      copy: "翻訳をコピー",
-      close: "閉じる",
-      translation: "翻訳"
+      toggleOn: "\u6709\u52B9",
+      toggleOff: "\u6709\u52B9\u5316",
+      hide: "\u96A0\u3059",
+      options: "\u8A2D\u5B9A",
+      sourceTitle: "\u7FFB\u8A33\u5143\u30B5\u30FC\u30D3\u30B9",
+      targetTitle: "\u7FFB\u8A33\u5148\u8A00\u8A9E",
+      hint: "\u9078\u629E\u3057\u305F\u30C6\u30AD\u30B9\u30C8\u3060\u3051\u3092\u73FE\u5728\u306E\u30B5\u30FC\u30D3\u30B9\u3078\u9001\u4FE1\u3057\u307E\u3059\u3002",
+      translating: "\u7FFB\u8A33\u4E2D...",
+      failed: "\u7FFB\u8A33\u306B\u5931\u6557\u3057\u307E\u3057\u305F",
+      copy: "\u7FFB\u8A33\u3092\u30B3\u30D4\u30FC",
+      close: "\u9589\u3058\u308B",
+      translation: "\u7FFB\u8A33"
     },
     ko: {
       title: "SentinelLingo",
-      toggleOn: "켜짐",
-      toggleOff: "켜기",
-      hide: "숨기기",
-      options: "설정",
-      sourceTitle: "번역 소스",
-      targetTitle: "대상 언어",
-      hint: "선택한 텍스트만 현재 번역 소스로 전송됩니다.",
-      translating: "번역 중...",
-      failed: "번역 실패",
-      copy: "번역 복사",
-      close: "닫기",
-      translation: "번역"
+      toggleOn: "\uCF1C\uC9D0",
+      toggleOff: "\uCF1C\uAE30",
+      hide: "\uC228\uAE30\uAE30",
+      options: "\uC124\uC815",
+      sourceTitle: "\uBC88\uC5ED \uC18C\uC2A4",
+      targetTitle: "\uB300\uC0C1 \uC5B8\uC5B4",
+      hint: "\uC120\uD0DD\uD55C \uD14D\uC2A4\uD2B8\uB9CC \uD604\uC7AC \uBC88\uC5ED \uC18C\uC2A4\uB85C \uC804\uC1A1\uB429\uB2C8\uB2E4.",
+      translating: "\uBC88\uC5ED \uC911...",
+      failed: "\uBC88\uC5ED \uC2E4\uD328",
+      copy: "\uBC88\uC5ED \uBCF5\uC0AC",
+      close: "\uB2EB\uAE30",
+      translation: "\uBC88\uC5ED"
     }
   };
 
   const PROVIDER_LABELS = {
-    "microsoft-web": { en: "Microsoft Web (no API)", "zh-CN": "微软网页（免 API）", ja: "Microsoft Web（API 不要）", ko: "Microsoft 웹(API 없음)" },
-    "iciba-web": { en: "Kingsoft Iciba (no API)", "zh-CN": "金山词霸（免 API）", ja: "金山詞霸（API 不要）", ko: "킹소프트 사전(API 없음)" },
-    "google-web": { en: "Google Web (no API)", "zh-CN": "谷歌网页（免 API）", ja: "Google Web（API 不要）", ko: "Google 웹(API 없음)" },
-    "mymemory-web": { en: "MyMemory (no API)", "zh-CN": "MyMemory（免 API）", ja: "MyMemory（API 不要）", ko: "MyMemory(API 없음)" },
-    "youdao-web": { en: "Youdao Dictionary (no API)", "zh-CN": "有道词典（免 API）", ja: "有道辞書（API 不要）", ko: "유다오 사전(API 없음)" },
+    "microsoft-web": { en: "Microsoft Web (no API)", "zh-CN": "\u5FAE\u8F6F\u7F51\u9875\uFF08\u514D API\uFF09", ja: "Microsoft Web\uFF08API \u4E0D\u8981\uFF09", ko: "Microsoft \uC6F9(API \uC5C6\uC74C)" },
+    "iciba-web": { en: "Kingsoft Iciba (no API)", "zh-CN": "\u91D1\u5C71\u8BCD\u9738\uFF08\u514D API\uFF09", ja: "\u91D1\u5C71\u8A5E\u9738\uFF08API \u4E0D\u8981\uFF09", ko: "\uD0B9\uC18C\uD504\uD2B8 \uC0AC\uC804(API \uC5C6\uC74C)" },
+    "google-web": { en: "Google Web (no API)", "zh-CN": "\u8C37\u6B4C\u7F51\u9875\uFF08\u514D API\uFF09", ja: "Google Web\uFF08API \u4E0D\u8981\uFF09", ko: "Google \uC6F9(API \uC5C6\uC74C)" },
+    "mymemory-web": { en: "MyMemory (no API)", "zh-CN": "MyMemory\uFF08\u514D API\uFF09", ja: "MyMemory\uFF08API \u4E0D\u8981\uFF09", ko: "MyMemory(API \uC5C6\uC74C)" },
+    "youdao-web": { en: "Youdao Dictionary (no API)", "zh-CN": "\u6709\u9053\u8BCD\u5178\uFF08\u514D API\uFF09", ja: "\u6709\u9053\u8F9E\u66F8\uFF08API \u4E0D\u8981\uFF09", ko: "\uC720\uB2E4\uC624 \uC0AC\uC804(API \uC5C6\uC74C)" },
     "deepl-api": { en: "DeepL API", "zh-CN": "DeepL API", ja: "DeepL API", ko: "DeepL API" },
-    "microsoft-api": { en: "Microsoft API", "zh-CN": "微软 API", ja: "Microsoft API", ko: "Microsoft API" },
-    "youdao-api": { en: "Youdao API", "zh-CN": "有道 API", ja: "有道 API", ko: "유다오 API" },
+    "microsoft-api": { en: "Microsoft API", "zh-CN": "\u5FAE\u8F6F API", ja: "Microsoft API", ko: "Microsoft API" },
+    "youdao-api": { en: "Youdao API", "zh-CN": "\u6709\u9053 API", ja: "\u6709\u9053 API", ko: "\uC720\uB2E4\uC624 API" },
     "openai-api": { en: "OpenAI API", "zh-CN": "OpenAI API", ja: "OpenAI API", ko: "OpenAI API" },
     "deepseek-api": { en: "DeepSeek API", "zh-CN": "DeepSeek API", ja: "DeepSeek API", ko: "DeepSeek API" },
     "kimi-api": { en: "Kimi API", "zh-CN": "Kimi API", ja: "Kimi API", ko: "Kimi API" },
-    "doubao-api": { en: "Doubao API", "zh-CN": "豆包 API", ja: "Doubao API", ko: "Doubao API" },
-    "qwen-api": { en: "Qwen API", "zh-CN": "通义千问 API", ja: "Qwen API", ko: "Qwen API" },
-    "zhipu-api": { en: "Zhipu GLM API", "zh-CN": "智谱 GLM API", ja: "Zhipu GLM API", ko: "Zhipu GLM API" },
+    "doubao-api": { en: "Doubao API", "zh-CN": "\u8C46\u5305 API", ja: "Doubao API", ko: "Doubao API" },
+    "qwen-api": { en: "Qwen API", "zh-CN": "\u901A\u4E49\u5343\u95EE API", ja: "Qwen API", ko: "Qwen API" },
+    "zhipu-api": { en: "Zhipu GLM API", "zh-CN": "\u667A\u8C31 GLM API", ja: "Zhipu GLM API", ko: "Zhipu GLM API" },
     "siliconflow-api": { en: "SiliconFlow API", "zh-CN": "SiliconFlow API", ja: "SiliconFlow API", ko: "SiliconFlow API" }
   };
 
   const LANGUAGE_LABELS = {
-    en: { en: "English", "zh-CN": "英语", ja: "英語", ko: "영어" },
-    "zh-CN": { en: "Chinese", "zh-CN": "中文", ja: "中国語", ko: "중국어" },
-    ja: { en: "Japanese", "zh-CN": "日语", ja: "日本語", ko: "일본어" },
-    ko: { en: "Korean", "zh-CN": "韩语", ja: "韓国語", ko: "한국어" },
-    fr: { en: "French", "zh-CN": "法语", ja: "フランス語", ko: "프랑스어" },
-    es: { en: "Spanish", "zh-CN": "西班牙语", ja: "スペイン語", ko: "스페인어" },
-    ru: { en: "Russian", "zh-CN": "俄语", ja: "ロシア語", ko: "러시아어" },
-    de: { en: "German", "zh-CN": "德语", ja: "ドイツ語", ko: "독일어" },
-    pt: { en: "Portuguese", "zh-CN": "葡萄牙语", ja: "ポルトガル語", ko: "포르투갈어" },
-    it: { en: "Italian", "zh-CN": "意大利语", ja: "イタリア語", ko: "이탈리아어" },
-    ar: { en: "Arabic", "zh-CN": "阿拉伯语", ja: "アラビア語", ko: "아랍어" }
+    en: { en: "English", "zh-CN": "\u82F1\u8BED", ja: "\u82F1\u8A9E", ko: "\uC601\uC5B4" },
+    "zh-CN": { en: "Chinese", "zh-CN": "\u4E2D\u6587", ja: "\u4E2D\u56FD\u8A9E", ko: "\uC911\uAD6D\uC5B4" },
+    ja: { en: "Japanese", "zh-CN": "\u65E5\u8BED", ja: "\u65E5\u672C\u8A9E", ko: "\uC77C\uBCF8\uC5B4" },
+    ko: { en: "Korean", "zh-CN": "\u97E9\u8BED", ja: "\u97D3\u56FD\u8A9E", ko: "\uD55C\uAD6D\uC5B4" },
+    fr: { en: "French", "zh-CN": "\u6CD5\u8BED", ja: "\u30D5\u30E9\u30F3\u30B9\u8A9E", ko: "\uD504\uB791\uC2A4\uC5B4" },
+    es: { en: "Spanish", "zh-CN": "\u897F\u73ED\u7259\u8BED", ja: "\u30B9\u30DA\u30A4\u30F3\u8A9E", ko: "\uC2A4\uD398\uC778\uC5B4" },
+    ru: { en: "Russian", "zh-CN": "\u4FC4\u8BED", ja: "\u30ED\u30B7\u30A2\u8A9E", ko: "\uB7EC\uC2DC\uC544\uC5B4" },
+    de: { en: "German", "zh-CN": "\u5FB7\u8BED", ja: "\u30C9\u30A4\u30C4\u8A9E", ko: "\uB3C5\uC77C\uC5B4" },
+    pt: { en: "Portuguese", "zh-CN": "\u8461\u8404\u7259\u8BED", ja: "\u30DD\u30EB\u30C8\u30AC\u30EB\u8A9E", ko: "\uD3EC\uB974\uD22C\uAC08\uC5B4" },
+    it: { en: "Italian", "zh-CN": "\u610F\u5927\u5229\u8BED", ja: "\u30A4\u30BF\u30EA\u30A2\u8A9E", ko: "\uC774\uD0C8\uB9AC\uC544\uC5B4" },
+    ar: { en: "Arabic", "zh-CN": "\u963F\u62C9\u4F2F\u8BED", ja: "\u30A2\u30E9\u30D3\u30A2\u8A9E", ko: "\uC544\uB78D\uC5B4" }
   };
 
   const state = { ...DEFAULT_STATE };
@@ -156,6 +159,25 @@
       backdrop-filter: blur(12px);
     }
     .panel[hidden], .bubble[hidden] { display: none; }
+    .launcher {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 2147483647;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(19, 30, 47, 0.16);
+      border-radius: 999px;
+      background: #176b4d;
+      color: #fff;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.22);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .launcher[hidden] { display: none; }
+    .launcher:hover { background: #12573f; }
     .top {
       display: flex;
       align-items: center;
@@ -252,17 +274,24 @@
 
   const panel = document.createElement("section");
   panel.className = "panel";
+  const launcher = document.createElement("button");
+  launcher.className = "launcher";
+  launcher.type = "button";
+  launcher.textContent = "SL";
+  launcher.hidden = true;
   const bubble = document.createElement("aside");
   bubble.className = "bubble";
   bubble.hidden = true;
 
-  shadow.append(style, panel, bubble);
+  shadow.append(style, launcher, panel, bubble);
   document.documentElement.append(host);
 
   hydrate();
 
-  document.addEventListener("mouseup", () => {
-    if (state.enabled) window.setTimeout(handleSelection, 80);
+  launcher.addEventListener("click", showPanel);
+
+  document.addEventListener("mouseup", (event) => {
+    if (state.enabled) window.setTimeout(() => handleSelection(event), 80);
   });
 
   document.addEventListener("mousedown", (event) => {
@@ -301,7 +330,7 @@
     panel.innerHTML = `
       <div class="top">
         <div class="title">${escapeHtml(t.title)}</div>
-        <button class="close" type="button" title="${escapeHtml(t.hide)}">×</button>
+        <button class="close" type="button" title="${escapeHtml(t.hide)}">\u00D7</button>
       </div>
       <div class="controls">
         <button class="button primary ${state.enabled ? "" : "is-off"}" type="button" data-action="toggle"></button>
@@ -316,6 +345,7 @@
     toggleButton.textContent = state.enabled ? t.toggleOn : t.toggleOff;
     panel.querySelector(".close").addEventListener("click", () => {
       panel.hidden = true;
+      launcher.hidden = false;
     });
     toggleButton.addEventListener("click", () => {
       state.enabled = !state.enabled;
@@ -342,7 +372,7 @@
         <span data-role="bubble-title">${escapeHtml(t.translation)}</span>
         <span class="bubble-actions">
           <button class="icon-button" type="button" data-action="copy" title="${escapeHtml(t.copy)}">Copy</button>
-          <button class="icon-button" type="button" data-action="close-bubble" title="${escapeHtml(t.close)}">×</button>
+          <button class="icon-button" type="button" data-action="close-bubble" title="${escapeHtml(t.close)}">\u00D7</button>
         </span>
       </div>
       <div class="translation" data-role="translation"></div>
@@ -358,24 +388,32 @@
 
   function showPanel() {
     panel.hidden = false;
+    launcher.hidden = true;
   }
 
-  async function handleSelection() {
+  async function handleSelection(event) {
     const selection = window.getSelection();
     const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
-    if (!text || text === state.lastText) return;
+    if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const rect = range?.getBoundingClientRect();
-    if (!rect) return;
+    const anchor = getSelectionAnchor(range, event);
+    if (!anchor) return;
+
+    const selectionKey = `${text}|${Math.round(anchor.x)}|${Math.round(anchor.y)}`;
+    const now = Date.now();
+    if (!bubble.hidden && selectionKey === state.lastSelectionKey && now - state.lastSelectionAt < 800) return;
 
     const t = getText();
     const requestId = ++state.requestId;
     const translationNode = bubble.querySelector('[data-role="translation"]');
     const bubbleTitle = bubble.querySelector('[data-role="bubble-title"]');
     state.lastText = text;
+    state.lastSelectionKey = selectionKey;
+    state.lastSelectionAt = now;
+    state.lastAnchor = anchor;
     bubble.hidden = false;
-    positionBubble(rect);
-    bubbleTitle.textContent = `${getProviderLabel(state.provider)} → ${getLanguageLabel(state.targetLanguage)}`;
+    positionBubble(anchor);
+    bubbleTitle.textContent = `${getProviderLabel(state.provider)} \u2192 ${getLanguageLabel(state.targetLanguage)}`;
     translationNode.className = "status";
     translationNode.textContent = t.translating;
 
@@ -388,30 +426,86 @@
     translationNode.className = "translation";
     if (response?.ok) {
       translationNode.textContent = response.result.translatedText;
-      bubbleTitle.textContent = `${getProviderLabel(response.result.provider)} → ${getLanguageLabel(state.targetLanguage)}`;
+      bubbleTitle.textContent = `${getProviderLabel(response.result.provider)} \u2192 ${getLanguageLabel(state.targetLanguage)}`;
     } else {
       translationNode.textContent = response?.error || t.failed;
     }
+    positionBubble(state.lastAnchor || anchor);
   }
 
-  function positionBubble(rect) {
+  function getSelectionAnchor(range, event) {
+    if (!range) return null;
+    const rects = Array.from(range.getClientRects()).filter(isUsableRect);
+    const fallbackRect = isUsableRect(range.getBoundingClientRect()) ? range.getBoundingClientRect() : null;
+    if (!rects.length && !fallbackRect) return null;
+
+    const pointer = getPointerPoint(event);
+    const anchorRect = pointer && rects.length
+      ? findNearestRect(rects, pointer)
+      : rects[rects.length - 1] || fallbackRect;
+    const x = pointer
+      ? clamp(pointer.x, anchorRect.left, anchorRect.right)
+      : anchorRect.left + anchorRect.width / 2;
+    const y = pointer
+      ? clamp(pointer.y, anchorRect.top, anchorRect.bottom)
+      : anchorRect.bottom;
+
+    return { rect: anchorRect, x, y };
+  }
+
+  function getPointerPoint(event) {
+    if (!event || typeof event.clientX !== "number" || typeof event.clientY !== "number") return null;
+    if (event.clientX < 0 || event.clientY < 0 || event.clientX > window.innerWidth || event.clientY > window.innerHeight) {
+      return null;
+    }
+    return { x: event.clientX, y: event.clientY };
+  }
+
+  function findNearestRect(rects, point) {
+    return rects.reduce((best, rect) => {
+      const bestDistance = distanceToRect(point, best);
+      const distance = distanceToRect(point, rect);
+      return distance < bestDistance ? rect : best;
+    }, rects[0]);
+  }
+
+  function distanceToRect(point, rect) {
+    const x = clamp(point.x, rect.left, rect.right);
+    const y = clamp(point.y, rect.top, rect.bottom);
+    return Math.hypot(point.x - x, point.y - y);
+  }
+
+  function isUsableRect(rect) {
+    return Boolean(rect)
+      && rect.width > 0
+      && rect.height > 0
+      && rect.bottom >= 0
+      && rect.right >= 0
+      && rect.top <= window.innerHeight
+      && rect.left <= window.innerWidth;
+  }
+
+  function positionBubble(anchor) {
+    if (!anchor) return;
     const margin = 12;
-    const primaryGap = 18;
+    const primaryGap = 8;
     const sideGap = 14;
     const bubbleWidth = Math.min(340, window.innerWidth - margin * 2);
     const bubbleHeight = Math.min(Math.max(bubble.offsetHeight || 160, 120), window.innerHeight - margin * 2);
+    const rect = anchor.rect;
+    const centeredLeft = anchor.x - bubbleWidth / 2;
     const positions = [
-      { left: rect.left + rect.width / 2 - bubbleWidth / 2, top: rect.bottom + primaryGap },
+      { left: centeredLeft, top: rect.bottom + primaryGap },
+      { left: centeredLeft, top: rect.top - bubbleHeight - primaryGap },
       { left: rect.right + sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 },
-      { left: rect.left - bubbleWidth - sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 },
-      { left: rect.left + rect.width / 2 - bubbleWidth / 2, top: rect.top - bubbleHeight - primaryGap }
+      { left: rect.left - bubbleWidth - sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 }
     ];
     const chosen = positions.find((position) =>
       position.left >= margin
       && position.top >= margin
       && position.left + bubbleWidth <= window.innerWidth - margin
       && position.top + bubbleHeight <= window.innerHeight - margin
-    ) || { left: window.innerWidth - bubbleWidth - margin, top: window.innerHeight - bubbleHeight - margin };
+    ) || positions[0];
     bubble.style.left = `${clamp(chosen.left, margin, window.innerWidth - bubbleWidth - margin)}px`;
     bubble.style.top = `${clamp(chosen.top, margin, window.innerHeight - bubbleHeight - margin)}px`;
   }
