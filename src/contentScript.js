@@ -261,8 +261,8 @@
 
   hydrate();
 
-  document.addEventListener("mouseup", () => {
-    if (state.enabled) window.setTimeout(handleSelection, 80);
+  document.addEventListener("mouseup", (event) => {
+    if (state.enabled) window.setTimeout(() => handleSelection(event), 80);
   });
 
   document.addEventListener("mousedown", (event) => {
@@ -360,12 +360,12 @@
     panel.hidden = false;
   }
 
-  async function handleSelection() {
+  async function handleSelection(event) {
     const selection = window.getSelection();
     const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
     if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const rect = range?.getBoundingClientRect();
+    const rect = getPlacementRect(range, event);
     if (!rect) return;
 
     const t = getText();
@@ -417,6 +417,32 @@
     ) || positions[0];
     bubble.style.left = `${clamp(chosen.left, margin, window.innerWidth - bubbleWidth - margin)}px`;
     bubble.style.top = `${clamp(chosen.top, margin, window.innerHeight - bubbleHeight - margin)}px`;
+  }
+
+  function getPlacementRect(range, event) {
+    const point = getPointerPoint(event);
+    if (point) {
+      return {
+        left: point.x,
+        right: point.x + 1,
+        top: point.y,
+        bottom: point.y + 1,
+        width: 1,
+        height: 1
+      };
+    }
+
+    const rect = range?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    return rect;
+  }
+
+  function getPointerPoint(event) {
+    if (!event || typeof event.clientX !== "number" || typeof event.clientY !== "number") return null;
+    if (event.clientX < 0 || event.clientY < 0 || event.clientX > window.innerWidth || event.clientY > window.innerHeight) {
+      return null;
+    }
+    return { x: event.clientX, y: event.clientY };
   }
 
   function renderProviderOptions() {
