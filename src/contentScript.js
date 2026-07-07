@@ -16,6 +16,8 @@
     lastPointer: null,
     isSelecting: false,
     selectionTimer: 0,
+    selectionWatcher: 0,
+    lastObservedSelection: "",
     requestId: 0
   };
 
@@ -302,7 +304,7 @@
     if (message?.type === "SHOW_TRANSLATOR_PANEL") showPanel();
   });
 
-  window.__sentinelLingo = { showPanel };
+  window.__sentinelLingo = { showPanel, scheduleSelectionCheck };
 
   async function hydrate() {
     const saved = await chrome.storage.local.get({
@@ -344,6 +346,8 @@
     });
     toggleButton.addEventListener("click", () => {
       state.enabled = !state.enabled;
+      if (state.enabled) startSelectionWatcher();
+      else stopSelectionWatcher();
       renderPanel();
     });
     panel.querySelector('[data-role="provider"]').addEventListener("change", (event) => {
@@ -374,6 +378,7 @@
     `;
     bubble.querySelector('[data-action="close-bubble"]').addEventListener("click", () => {
       bubble.hidden = true;
+      state.lastObservedSelection = getCurrentSelectionText();
     });
     bubble.querySelector('[data-action="copy"]').addEventListener("click", async () => {
       const text = bubble.querySelector('[data-role="translation"]').textContent.trim();
@@ -401,9 +406,40 @@
     }, delay);
   }
 
+  function startSelectionWatcher() {
+    stopSelectionWatcher();
+    state.lastObservedSelection = "";
+    scheduleSelectionCheck(40);
+    state.selectionWatcher = window.setInterval(() => {
+      if (!state.enabled) {
+        stopSelectionWatcher();
+        return;
+      }
+
+      const text = getCurrentSelectionText();
+      if (!text) {
+        state.lastObservedSelection = "";
+        return;
+      }
+
+      if (text !== state.lastObservedSelection) {
+        state.lastObservedSelection = text;
+        scheduleSelectionCheck(40);
+      }
+    }, 260);
+  }
+
+  function stopSelectionWatcher() {
+    if (state.selectionWatcher) {
+      window.clearInterval(state.selectionWatcher);
+      state.selectionWatcher = 0;
+    }
+    window.clearTimeout(state.selectionTimer);
+  }
+
   async function handleSelection(pointer) {
     const selection = window.getSelection();
-    const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
+    const text = normalizeSelectionText(selection?.toString());
     if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
     const anchor = getSelectionAnchor(range, pointer);
@@ -421,6 +457,7 @@
     state.lastSelectionKey = selectionKey;
     state.lastSelectionAt = now;
     state.lastAnchor = anchor;
+    state.lastObservedSelection = text;
     bubble.hidden = false;
     positionBubble(anchor);
     bubbleTitle.textContent = `${getProviderLabel(state.provider)} \u2192 ${getLanguageLabel(state.targetLanguage)}`;
@@ -560,6 +597,14 @@
 
   function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
+  }
+
+  function getCurrentSelectionText() {
+    return normalizeSelectionText(window.getSelection()?.toString());
+  }
+
+  function normalizeSelectionText(text) {
+    return String(text || "").replace(/\s+/g, " ").trim();
   }
 })();
 
