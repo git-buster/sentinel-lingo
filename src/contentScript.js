@@ -365,7 +365,7 @@
     const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
     if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const rect = range?.getBoundingClientRect();
+    const rect = getSelectionPlacementRect(range);
     if (!rect) return;
 
     const t = getText();
@@ -392,28 +392,61 @@
     } else {
       translationNode.textContent = response?.error || t.failed;
     }
+    positionBubble(rect);
   }
 
   function positionBubble(rect) {
     const margin = 12;
-    const primaryGap = 18;
+    const primaryGap = 8;
     const sideGap = 14;
     const bubbleWidth = Math.min(340, window.innerWidth - margin * 2);
     const bubbleHeight = Math.min(Math.max(bubble.offsetHeight || 160, 120), window.innerHeight - margin * 2);
+    const centerLeft = rect.left + rect.width / 2 - bubbleWidth / 2;
+    const centerTop = rect.top + rect.height / 2 - bubbleHeight / 2;
     const positions = [
-      { left: rect.left + rect.width / 2 - bubbleWidth / 2, top: rect.bottom + primaryGap },
-      { left: rect.right + sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 },
-      { left: rect.left - bubbleWidth - sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 },
-      { left: rect.left + rect.width / 2 - bubbleWidth / 2, top: rect.top - bubbleHeight - primaryGap }
+      { left: centerLeft, top: rect.bottom + primaryGap },
+      { left: centerLeft, top: rect.top - bubbleHeight - primaryGap },
+      { left: rect.right + sideGap, top: centerTop },
+      { left: rect.left - bubbleWidth - sideGap, top: centerTop }
     ];
     const chosen = positions.find((position) =>
       position.left >= margin
       && position.top >= margin
       && position.left + bubbleWidth <= window.innerWidth - margin
       && position.top + bubbleHeight <= window.innerHeight - margin
-    ) || { left: window.innerWidth - bubbleWidth - margin, top: window.innerHeight - bubbleHeight - margin };
+    ) || positions[0];
     bubble.style.left = `${clamp(chosen.left, margin, window.innerWidth - bubbleWidth - margin)}px`;
     bubble.style.top = `${clamp(chosen.top, margin, window.innerHeight - bubbleHeight - margin)}px`;
+  }
+
+  function getSelectionPlacementRect(range) {
+    if (!range) return null;
+    const rects = Array.from(range.getClientRects()).filter(isUsableRect);
+    if (rects.length) {
+      const first = rects[0];
+      const last = rects[rects.length - 1];
+      return mergeRects(first, last);
+    }
+    const rect = range.getBoundingClientRect();
+    return isUsableRect(rect) ? rect : null;
+  }
+
+  function mergeRects(first, last) {
+    const left = Math.min(first.left, last.left);
+    const top = Math.min(first.top, last.top);
+    const right = Math.max(first.right, last.right);
+    const bottom = Math.max(first.bottom, last.bottom);
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  function isUsableRect(rect) {
+    return Boolean(rect)
+      && rect.width > 0
+      && rect.height > 0
+      && rect.bottom >= 0
+      && rect.right >= 0
+      && rect.top <= window.innerHeight
+      && rect.left <= window.innerWidth;
   }
 
   function renderProviderOptions() {
