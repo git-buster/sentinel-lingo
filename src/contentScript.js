@@ -13,6 +13,9 @@
     lastSelectionKey: "",
     lastSelectionAt: 0,
     lastAnchor: null,
+    lastPointer: null,
+    isSelecting: false,
+    selectionTimer: 0,
     requestId: 0
   };
 
@@ -159,25 +162,6 @@
       backdrop-filter: blur(12px);
     }
     .panel[hidden], .bubble[hidden] { display: none; }
-    .launcher {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 2147483647;
-      width: 42px;
-      height: 42px;
-      border: 1px solid rgba(19, 30, 47, 0.16);
-      border-radius: 999px;
-      background: #176b4d;
-      color: #fff;
-      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.22);
-      font: inherit;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .launcher[hidden] { display: none; }
-    .launcher:hover { background: #12573f; }
     .top {
       display: flex;
       align-items: center;
@@ -274,33 +258,45 @@
 
   const panel = document.createElement("section");
   panel.className = "panel";
-  const launcher = document.createElement("button");
-  launcher.className = "launcher";
-  launcher.type = "button";
-  launcher.textContent = "SL";
-  launcher.hidden = true;
   const bubble = document.createElement("aside");
   bubble.className = "bubble";
   bubble.hidden = true;
 
-  shadow.append(style, launcher, panel, bubble);
+  shadow.append(style, panel, bubble);
   document.documentElement.append(host);
 
   hydrate();
 
-  launcher.addEventListener("click", showPanel);
+  document.addEventListener("pointerdown", (event) => {
+    state.isSelecting = true;
+    rememberPointer(event);
+  }, true);
+
+  document.addEventListener("pointerup", (event) => {
+    state.isSelecting = false;
+    rememberPointer(event);
+    scheduleSelectionCheck(80);
+  }, true);
 
   document.addEventListener("mouseup", (event) => {
-    if (state.enabled) window.setTimeout(() => handleSelection(event), 80);
+    state.isSelecting = false;
+    rememberPointer(event);
+    scheduleSelectionCheck(120);
+  }, true);
+
+  document.addEventListener("selectionchange", () => {
+    if (!state.isSelecting) scheduleSelectionCheck(220);
   });
 
   document.addEventListener("mousedown", (event) => {
     if (!bubble.hidden && !host.contains(event.target)) bubble.hidden = true;
-  });
+  }, true);
 
   document.addEventListener("keyup", (event) => {
-    if (state.enabled && (event.key === "Shift" || event.key === "Control" || event.key === "Meta")) handleSelection();
-  });
+    if (event.key === "Shift" || event.key === "Control" || event.key === "Meta" || event.key.startsWith("Arrow")) {
+      scheduleSelectionCheck(80);
+    }
+  }, true);
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === "SHOW_TRANSLATOR_PANEL") showPanel();
@@ -345,7 +341,6 @@
     toggleButton.textContent = state.enabled ? t.toggleOn : t.toggleOff;
     panel.querySelector(".close").addEventListener("click", () => {
       panel.hidden = true;
-      launcher.hidden = false;
     });
     toggleButton.addEventListener("click", () => {
       state.enabled = !state.enabled;
@@ -388,15 +383,30 @@
 
   function showPanel() {
     panel.hidden = false;
-    launcher.hidden = true;
   }
 
-  async function handleSelection(event) {
+  function rememberPointer(event) {
+    if (!event || typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
+    if (event.clientX < 0 || event.clientY < 0 || event.clientX > window.innerWidth || event.clientY > window.innerHeight) {
+      return;
+    }
+    state.lastPointer = { x: event.clientX, y: event.clientY };
+  }
+
+  function scheduleSelectionCheck(delay) {
+    if (!state.enabled) return;
+    window.clearTimeout(state.selectionTimer);
+    state.selectionTimer = window.setTimeout(() => {
+      handleSelection(state.lastPointer);
+    }, delay);
+  }
+
+  async function handleSelection(pointer) {
     const selection = window.getSelection();
     const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
     if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const anchor = getSelectionAnchor(range, event);
+    const anchor = getSelectionAnchor(range, pointer);
     if (!anchor) return;
 
     const selectionKey = `${text}|${Math.round(anchor.x)}|${Math.round(anchor.y)}`;
@@ -433,32 +443,32 @@
     positionBubble(state.lastAnchor || anchor);
   }
 
-  function getSelectionAnchor(range, event) {
+  function getSelectionAnchor(range, pointer) {
     if (!range) return null;
     const rects = Array.from(range.getClientRects()).filter(isUsableRect);
     const fallbackRect = isUsableRect(range.getBoundingClientRect()) ? range.getBoundingClientRect() : null;
     if (!rects.length && !fallbackRect) return null;
 
-    const pointer = getPointerPoint(event);
-    const anchorRect = pointer && rects.length
-      ? findNearestRect(rects, pointer)
+    const point = getPointerPoint(pointer);
+    const anchorRect = point && rects.length
+      ? findNearestRect(rects, point)
       : rects[rects.length - 1] || fallbackRect;
-    const x = pointer
-      ? clamp(pointer.x, anchorRect.left, anchorRect.right)
+    const x = point
+      ? clamp(point.x, anchorRect.left, anchorRect.right)
       : anchorRect.left + anchorRect.width / 2;
-    const y = pointer
-      ? clamp(pointer.y, anchorRect.top, anchorRect.bottom)
+    const y = point
+      ? clamp(point.y, anchorRect.top, anchorRect.bottom)
       : anchorRect.bottom;
 
     return { rect: anchorRect, x, y };
   }
 
-  function getPointerPoint(event) {
-    if (!event || typeof event.clientX !== "number" || typeof event.clientY !== "number") return null;
-    if (event.clientX < 0 || event.clientY < 0 || event.clientX > window.innerWidth || event.clientY > window.innerHeight) {
+  function getPointerPoint(point) {
+    if (!point || typeof point.x !== "number" || typeof point.y !== "number") return null;
+    if (point.x < 0 || point.y < 0 || point.x > window.innerWidth || point.y > window.innerHeight) {
       return null;
     }
-    return { x: event.clientX, y: event.clientY };
+    return point;
   }
 
   function findNearestRect(rects, point) {
