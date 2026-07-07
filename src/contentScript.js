@@ -10,14 +10,6 @@
     targetLanguage: "en",
     interfaceLanguage: "en",
     lastText: "",
-    lastSelectionKey: "",
-    lastSelectionAt: 0,
-    lastAnchor: null,
-    lastPointer: null,
-    isSelecting: false,
-    selectionTimer: 0,
-    selectionWatcher: 0,
-    lastObservedSelection: "",
     requestId: 0
   };
 
@@ -269,42 +261,23 @@
 
   hydrate();
 
-  document.addEventListener("pointerdown", (event) => {
-    state.isSelecting = true;
-    rememberPointer(event);
-  }, true);
-
-  document.addEventListener("pointerup", (event) => {
-    state.isSelecting = false;
-    rememberPointer(event);
-    scheduleSelectionCheck(80);
-  }, true);
-
-  document.addEventListener("mouseup", (event) => {
-    state.isSelecting = false;
-    rememberPointer(event);
-    scheduleSelectionCheck(120);
-  }, true);
-
-  document.addEventListener("selectionchange", () => {
-    if (!state.isSelecting) scheduleSelectionCheck(220);
+  document.addEventListener("mouseup", () => {
+    if (state.enabled) window.setTimeout(handleSelection, 80);
   });
 
   document.addEventListener("mousedown", (event) => {
     if (!bubble.hidden && !host.contains(event.target)) bubble.hidden = true;
-  }, true);
+  });
 
   document.addEventListener("keyup", (event) => {
-    if (event.key === "Shift" || event.key === "Control" || event.key === "Meta" || event.key.startsWith("Arrow")) {
-      scheduleSelectionCheck(80);
-    }
-  }, true);
+    if (state.enabled && (event.key === "Shift" || event.key === "Control" || event.key === "Meta")) handleSelection();
+  });
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.type === "SHOW_TRANSLATOR_PANEL") showPanel();
   });
 
-  window.__sentinelLingo = { showPanel, scheduleSelectionCheck };
+  window.__sentinelLingo = { showPanel };
 
   async function hydrate() {
     const saved = await chrome.storage.local.get({
@@ -346,8 +319,6 @@
     });
     toggleButton.addEventListener("click", () => {
       state.enabled = !state.enabled;
-      if (state.enabled) startSelectionWatcher();
-      else stopSelectionWatcher();
       renderPanel();
     });
     panel.querySelector('[data-role="provider"]').addEventListener("change", (event) => {
@@ -378,7 +349,6 @@
     `;
     bubble.querySelector('[data-action="close-bubble"]').addEventListener("click", () => {
       bubble.hidden = true;
-      state.lastObservedSelection = getCurrentSelectionText();
     });
     bubble.querySelector('[data-action="copy"]').addEventListener("click", async () => {
       const text = bubble.querySelector('[data-role="translation"]').textContent.trim();
@@ -390,76 +360,21 @@
     panel.hidden = false;
   }
 
-  function rememberPointer(event) {
-    if (!event || typeof event.clientX !== "number" || typeof event.clientY !== "number") return;
-    if (event.clientX < 0 || event.clientY < 0 || event.clientX > window.innerWidth || event.clientY > window.innerHeight) {
-      return;
-    }
-    state.lastPointer = { x: event.clientX, y: event.clientY };
-  }
-
-  function scheduleSelectionCheck(delay) {
-    if (!state.enabled) return;
-    window.clearTimeout(state.selectionTimer);
-    state.selectionTimer = window.setTimeout(() => {
-      handleSelection(state.lastPointer);
-    }, delay);
-  }
-
-  function startSelectionWatcher() {
-    stopSelectionWatcher();
-    state.lastObservedSelection = "";
-    scheduleSelectionCheck(40);
-    state.selectionWatcher = window.setInterval(() => {
-      if (!state.enabled) {
-        stopSelectionWatcher();
-        return;
-      }
-
-      const text = getCurrentSelectionText();
-      if (!text) {
-        state.lastObservedSelection = "";
-        return;
-      }
-
-      if (text !== state.lastObservedSelection) {
-        state.lastObservedSelection = text;
-        scheduleSelectionCheck(40);
-      }
-    }, 260);
-  }
-
-  function stopSelectionWatcher() {
-    if (state.selectionWatcher) {
-      window.clearInterval(state.selectionWatcher);
-      state.selectionWatcher = 0;
-    }
-    window.clearTimeout(state.selectionTimer);
-  }
-
-  async function handleSelection(pointer) {
+  async function handleSelection() {
     const selection = window.getSelection();
-    const text = normalizeSelectionText(selection?.toString());
+    const text = selection?.toString().replace(/\s+/g, " ").trim() || "";
     if (!text) return;
     const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    const anchor = getSelectionAnchor(range, pointer);
-    if (!anchor) return;
-
-    const selectionKey = `${text}|${Math.round(anchor.x)}|${Math.round(anchor.y)}`;
-    const now = Date.now();
-    if (!bubble.hidden && selectionKey === state.lastSelectionKey && now - state.lastSelectionAt < 800) return;
+    const rect = range?.getBoundingClientRect();
+    if (!rect) return;
 
     const t = getText();
     const requestId = ++state.requestId;
     const translationNode = bubble.querySelector('[data-role="translation"]');
     const bubbleTitle = bubble.querySelector('[data-role="bubble-title"]');
     state.lastText = text;
-    state.lastSelectionKey = selectionKey;
-    state.lastSelectionAt = now;
-    state.lastAnchor = anchor;
-    state.lastObservedSelection = text;
     bubble.hidden = false;
-    positionBubble(anchor);
+    positionBubble(rect);
     bubbleTitle.textContent = `${getProviderLabel(state.provider)} \u2192 ${getLanguageLabel(state.targetLanguage)}`;
     translationNode.className = "status";
     translationNode.textContent = t.translating;
@@ -477,82 +392,26 @@
     } else {
       translationNode.textContent = response?.error || t.failed;
     }
-    positionBubble(state.lastAnchor || anchor);
   }
 
-  function getSelectionAnchor(range, pointer) {
-    if (!range) return null;
-    const rects = Array.from(range.getClientRects()).filter(isUsableRect);
-    const fallbackRect = isUsableRect(range.getBoundingClientRect()) ? range.getBoundingClientRect() : null;
-    if (!rects.length && !fallbackRect) return null;
-
-    const point = getPointerPoint(pointer);
-    const anchorRect = point && rects.length
-      ? findNearestRect(rects, point)
-      : rects[rects.length - 1] || fallbackRect;
-    const x = point
-      ? clamp(point.x, anchorRect.left, anchorRect.right)
-      : anchorRect.left + anchorRect.width / 2;
-    const y = point
-      ? clamp(point.y, anchorRect.top, anchorRect.bottom)
-      : anchorRect.bottom;
-
-    return { rect: anchorRect, x, y };
-  }
-
-  function getPointerPoint(point) {
-    if (!point || typeof point.x !== "number" || typeof point.y !== "number") return null;
-    if (point.x < 0 || point.y < 0 || point.x > window.innerWidth || point.y > window.innerHeight) {
-      return null;
-    }
-    return point;
-  }
-
-  function findNearestRect(rects, point) {
-    return rects.reduce((best, rect) => {
-      const bestDistance = distanceToRect(point, best);
-      const distance = distanceToRect(point, rect);
-      return distance < bestDistance ? rect : best;
-    }, rects[0]);
-  }
-
-  function distanceToRect(point, rect) {
-    const x = clamp(point.x, rect.left, rect.right);
-    const y = clamp(point.y, rect.top, rect.bottom);
-    return Math.hypot(point.x - x, point.y - y);
-  }
-
-  function isUsableRect(rect) {
-    return Boolean(rect)
-      && rect.width > 0
-      && rect.height > 0
-      && rect.bottom >= 0
-      && rect.right >= 0
-      && rect.top <= window.innerHeight
-      && rect.left <= window.innerWidth;
-  }
-
-  function positionBubble(anchor) {
-    if (!anchor) return;
+  function positionBubble(rect) {
     const margin = 12;
-    const primaryGap = 8;
+    const primaryGap = 18;
     const sideGap = 14;
     const bubbleWidth = Math.min(340, window.innerWidth - margin * 2);
     const bubbleHeight = Math.min(Math.max(bubble.offsetHeight || 160, 120), window.innerHeight - margin * 2);
-    const rect = anchor.rect;
-    const centeredLeft = anchor.x - bubbleWidth / 2;
     const positions = [
-      { left: centeredLeft, top: rect.bottom + primaryGap },
-      { left: centeredLeft, top: rect.top - bubbleHeight - primaryGap },
+      { left: rect.left + rect.width / 2 - bubbleWidth / 2, top: rect.bottom + primaryGap },
       { left: rect.right + sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 },
-      { left: rect.left - bubbleWidth - sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 }
+      { left: rect.left - bubbleWidth - sideGap, top: rect.top + rect.height / 2 - bubbleHeight / 2 },
+      { left: rect.left + rect.width / 2 - bubbleWidth / 2, top: rect.top - bubbleHeight - primaryGap }
     ];
     const chosen = positions.find((position) =>
       position.left >= margin
       && position.top >= margin
       && position.left + bubbleWidth <= window.innerWidth - margin
       && position.top + bubbleHeight <= window.innerHeight - margin
-    ) || positions[0];
+    ) || { left: window.innerWidth - bubbleWidth - margin, top: window.innerHeight - bubbleHeight - margin };
     bubble.style.left = `${clamp(chosen.left, margin, window.innerWidth - bubbleWidth - margin)}px`;
     bubble.style.top = `${clamp(chosen.top, margin, window.innerHeight - bubbleHeight - margin)}px`;
   }
@@ -597,14 +456,6 @@
 
   function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
-  }
-
-  function getCurrentSelectionText() {
-    return normalizeSelectionText(window.getSelection()?.toString());
-  }
-
-  function normalizeSelectionText(text) {
-    return String(text || "").replace(/\s+/g, " ").trim();
   }
 })();
 
