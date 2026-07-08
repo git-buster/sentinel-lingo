@@ -18,6 +18,8 @@ Current stable version: `0.1.9`
 - API providers: Microsoft Translator, Youdao Translate, DeepL, OpenAI, DeepSeek, Kimi / Moonshot, Doubao / Volcano Ark, Qwen / DashScope, Zhipu GLM, and SiliconFlow.
 - When translating to Chinese, a single English word can automatically use Youdao Dictionary for multiple meanings.
 - Translation result panel supports copy and close actions.
+- The result panel keeps provider and target-language labels separate from copied translation text.
+- In version `0.1.9`, the result header is not selectable, while the translated text remains copyable.
 - Optional allowlist mode can limit activation to selected domains.
 
 ## Current Selection Behavior
@@ -42,6 +44,8 @@ This avoids full-page translation and avoids replacing webpage content.
 - No remote JavaScript is loaded or executed.
 - No `eval` or dynamic remote code execution is used.
 - Host permissions are limited to supported translation and AI service endpoints.
+
+This public repository does not include private phone numbers, home addresses, store account details, payment details, API keys, GitHub tokens, browser profiles, or local user data.
 
 ## Permissions
 

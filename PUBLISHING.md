@@ -20,4 +20,6 @@ Stable behavior to preserve:
 - Trigger translation after `mouseup` with a short delay.
 - Read only the current selected text.
 - Show the translation bubble near the mouse release position.
+- Keep the provider and target-language header separate from copied translation text.
+- Keep the result header non-selectable while leaving the translated text copyable.
 - Do not replace webpage text.
