@@ -173,7 +173,17 @@
       line-height: 1;
     }
     .close { width: 28px; height: 28px; font-size: 18px; }
-    .icon-button { width: 26px; height: 26px; font-size: 14px; }
+    .icon-button {
+      min-width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 7px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
     .close:hover, .icon-button:hover { background: #eef2f6; color: #172033; }
     .controls {
       display: grid;
@@ -236,8 +246,30 @@
       margin-bottom: 6px;
       color: #5c6878;
       font-size: 12px;
+      line-height: 1.2;
+      user-select: none;
     }
-    .bubble-actions { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+    .bubble-title {
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bubble-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .bubble-actions .icon-button { color: #536174; }
+    .bubble-actions [data-action="close-bubble"] {
+      width: 24px;
+      min-width: 24px;
+      padding: 0;
+      font-size: 17px;
+      font-weight: 500;
+    }
     .translation {
       max-height: 220px;
       overflow: auto;
@@ -339,7 +371,7 @@
     const t = getText();
     bubble.innerHTML = `
       <div class="bubble-head">
-        <span data-role="bubble-title">${escapeHtml(t.translation)}</span>
+        <span class="bubble-title" data-role="bubble-title">${escapeHtml(t.translation)}</span>
         <span class="bubble-actions">
           <button class="icon-button" type="button" data-action="copy" title="${escapeHtml(t.copy)}">Copy</button>
           <button class="icon-button" type="button" data-action="close-bubble" title="${escapeHtml(t.close)}">\u00D7</button>

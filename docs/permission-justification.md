@@ -1,4 +1,6 @@
-﻿# Permission Justification
+# Permission Justification
+
+Current stable version: `0.1.9`
 
 ## `activeTab`
 
@@ -31,4 +33,3 @@ Host permissions are limited to supported translation and AI provider endpoints:
 - `dashscope.aliyuncs.com`: Qwen / DashScope API.
 - `open.bigmodel.cn`: Zhipu GLM API.
 - `api.siliconflow.cn`: SiliconFlow API.
-

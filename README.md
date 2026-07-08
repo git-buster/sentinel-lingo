@@ -1,12 +1,15 @@
 # SentinelLingo
 
-SentinelLingo is a privacy-minded selected-text translation extension for Chrome and Microsoft Edge. It uses Manifest V3, works from a small floating panel, and translates only text the user actively selects.
+SentinelLingo is a privacy-minded selected-text translation extension for Chrome and Microsoft Edge. It uses Manifest V3, activates only after the user clicks the extension icon, and shows translations in a floating panel instead of replacing webpage text.
+
+Current stable version: `0.1.9`
 
 ## Features
 
-- Click the extension icon to enable the translator only on the current tab.
-- Translate selected words, phrases, or sentences in a small floating result panel.
-- Keep webpage text unchanged. The extension does not replace page content.
+- Enable the translator only on the current tab after clicking the extension icon.
+- Translate selected words, phrases, or sentences.
+- Show the translation near the mouse release position after selecting text.
+- Keep webpage text unchanged.
 - Default interface language is English.
 - Default target language follows the selected interface language.
 - Interface languages: English, Chinese, Japanese, and Korean.
@@ -16,6 +19,18 @@ SentinelLingo is a privacy-minded selected-text translation extension for Chrome
 - When translating to Chinese, a single English word can automatically use Youdao Dictionary for multiple meanings.
 - Translation result panel supports copy and close actions.
 - Optional allowlist mode can limit activation to selected domains.
+
+## Current Selection Behavior
+
+The stable selection logic is intentionally simple:
+
+1. The user clicks the extension icon.
+2. The user clicks `Enable` in the floating control panel.
+3. The user selects text on the page.
+4. On mouse release, the extension reads the current selection after a short delay.
+5. The translation bubble appears near the mouse release position, choosing a nearby side that fits in the viewport.
+
+This avoids full-page translation and avoids replacing webpage content.
 
 ## Security And Privacy
 
@@ -34,35 +49,20 @@ SentinelLingo is a privacy-minded selected-text translation extension for Chrome
 - `scripting`: inject the floating translator into the current tab after activation.
 - `storage`: save local settings and user-provided API keys.
 
-Host permissions are limited to:
-
-- `translate.googleapis.com`
-- `edge.microsoft.com`
-- `www.bing.com`
-- `api.cognitive.microsofttranslator.com`
-- `dict.youdao.com`
-- `dictionary.iciba.com`
-- `api.mymemory.translated.net`
-- `openapi.youdao.com`
-- `api-free.deepl.com`
-- `api.deepl.com`
-- `api.openai.com`
-- `api.deepseek.com`
-- `api.moonshot.ai`
-- `ark.cn-beijing.volces.com`
-- `dashscope.aliyuncs.com`
-- `open.bigmodel.cn`
-- `api.siliconflow.cn`
+Host permissions are limited to supported translation and AI service endpoints.
 
 ## Install For Local Testing
 
-1. Open the Chrome or Edge extensions page.
+1. Open `edge://extensions` or `chrome://extensions`.
 2. Enable developer mode.
-3. Choose "Load unpacked".
-4. Select this project folder.
+3. Choose `Load unpacked`.
+4. Select this folder: `prepared/github-public`.
 5. Open a normal webpage.
 6. Click the SentinelLingo extension icon.
-7. Click Enable in the floating panel and select text on the page.
+7. Click `Enable` in the floating panel.
+8. Select text on the page.
+
+If you update local files, reload the extension and refresh the test webpage.
 
 ## Translation Providers
 
@@ -76,13 +76,9 @@ DeepL is included through its official API endpoints. DeepL no-API web scraping 
 
 AI providers use official or OpenAI-compatible APIs. The extension does not read AI website cookies or reverse-engineer logged-in web sessions.
 
-## Public Privacy Policy
-
-Use `docs/privacy-policy.md` or `store/privacy-policy.md` as the public privacy policy text for store submission.
-
 ## Versioning
 
-The current extension version is defined in `manifest.json`.
+The extension version is defined in `manifest.json`.
 
 For each store update:
 
